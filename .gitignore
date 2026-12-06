@@ -1,0 +1,25 @@
+# Assignment (do not publish)
+Домашнее_задание_№1_Основы_механики.pdf
+
+# Visual Studio / VS Code / Xcode
+.vs/
+.vscode/
+*.suo
+*.opensdf
+*.sdf
+*.VC.db
+*.VC.opendb
+*.xcworkspace
+*.xcodeproj
+HW.code-workspace
+
+# Unreal generated
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+Build/
+
+# OS
+.DS_Store
+Thumbs.db
