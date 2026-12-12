@@ -23,7 +23,8 @@ void AMyCharacter::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
-	const bool bShouldSprint = bSprintKeyHeld && !bSprintBlocked && Stamina > 0.f;
+	const bool bMoving = GetVelocity().SizeSquared2D() > 25.f;
+	const bool bShouldSprint = bSprintKeyHeld && !bSprintBlocked && Stamina > 0.f && bMoving;
 	if (bShouldSprint != bIsSprinting)
 	{
 		ApplySprintState(bShouldSprint);
@@ -45,7 +46,7 @@ void AMyCharacter::Tick(float DeltaTime)
 
 	if (GEngine)
 	{
-		GEngine->AddOnScreenDebugMessage(1, 0.f, FColor::Green,
+		GEngine->AddOnScreenDebugMessage(1, 0.2f, FColor::Green,
 			FString::Printf(TEXT("Stamina: %.0f"), Stamina));
 	}
 }
@@ -54,11 +55,21 @@ void AMyCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
 
-	if (UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent))
+	UEnhancedInputComponent* EnhancedInputComponent = Cast<UEnhancedInputComponent>(PlayerInputComponent);
+	if (!EnhancedInputComponent)
 	{
-		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Triggered, this, &AMyCharacter::StartSprint);
+		return;
+	}
+
+	if (SprintAction)
+	{
+		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Started, this, &AMyCharacter::StartSprint);
 		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Completed, this, &AMyCharacter::StopSprint);
 		EnhancedInputComponent->BindAction(SprintAction, ETriggerEvent::Canceled, this, &AMyCharacter::StopSprint);
+	}
+
+	if (InteractAction)
+	{
 		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &AMyCharacter::Interact);
 	}
 }

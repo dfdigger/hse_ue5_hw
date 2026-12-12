@@ -18,6 +18,16 @@ class HW_API AMyCharacter : public AHWCharacter
 public:
 	AMyCharacter();
 
+	virtual void Tick(float DeltaTime) override;
+	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
+
+	/** True while sprint speed is applied. Read by the Animation Blueprint. */
+	UPROPERTY(BlueprintReadOnly, Category = "Movement")
+	bool bIsSprinting = false;
+
+	UPROPERTY(BlueprintAssignable, Category = "Interaction")
+	FOnInteract OnInteract;
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -26,9 +36,6 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "Input")
 	UInputAction* InteractAction;
-
-	UPROPERTY(BlueprintReadOnly, Category = "Movement")
-	bool bIsSprinting = false;
 
 	UPROPERTY(EditAnywhere, Category = "Movement")
 	float WalkSpeed = 500.f;
@@ -48,9 +55,6 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Stamina")
 	float StaminaRegenRate = 15.f;
 
-	UPROPERTY(BlueprintAssignable, Category = "Interaction")
-	FOnInteract OnInteract;
-
 	void StartSprint();
 	void StopSprint();
 	void Interact();
@@ -58,9 +62,4 @@ protected:
 
 	bool bSprintKeyHeld = false;
 	bool bSprintBlocked = false;
-
-public:
-	virtual void Tick(float DeltaTime) override;
-
-	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 };
