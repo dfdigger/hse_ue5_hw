@@ -6,12 +6,39 @@
 #include "Engine/Engine.h"
 #include "Perception/AIPerceptionStimuliSourceComponent.h"
 #include "Perception/AISense_Sight.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "UObject/ConstructorHelpers.h"
 
 AMyCharacter::AMyCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
 
 	StimuliSource = CreateDefaultSubobject<UAIPerceptionStimuliSourceComponent>(TEXT("StimuliSource"));
+
+	TorchMesh = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("TorchMesh"));
+	TorchMesh->SetMobility(EComponentMobility::Movable);
+	TorchMesh->SetupAttachment(GetMesh(), TEXT("hand_r"));
+	TorchMesh->SetRelativeLocation(FVector(8.f, 4.f, 0.f));
+	TorchMesh->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
+	TorchMesh->SetRelativeScale3D(FVector(0.08f, 0.08f, 0.35f));
+	TorchMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	static ConstructorHelpers::FObjectFinder<UStaticMesh> CubeMesh(TEXT("/Engine/BasicShapes/Cube"));
+	if (CubeMesh.Succeeded())
+	{
+		TorchMesh->SetStaticMesh(CubeMesh.Object);
+	}
+
+	TorchLight = CreateDefaultSubobject<UPointLightComponent>(TEXT("TorchLight"));
+	TorchLight->SetupAttachment(TorchMesh);
+	TorchLight->SetRelativeLocation(FVector(0.f, 0.f, 60.f));
+	TorchLight->SetIntensity(8000.f);
+	TorchLight->SetAttenuationRadius(900.f);
+	TorchLight->SetLightColor(FLinearColor(1.f, 0.55f, 0.2f));
+	TorchLight->SetVisibility(false);
+	TorchLight->bUseInverseSquaredFalloff = true;
 }
 
 void AMyCharacter::BeginPlay()
@@ -27,6 +54,18 @@ void AMyCharacter::BeginPlay()
 		StimuliSource->RegisterForSense(UAISense_Sight::StaticClass());
 		StimuliSource->RegisterWithPerceptionSystem();
 	}
+
+	if (TorchMesh && GetMesh())
+	{
+		TorchMesh->SetMobility(EComponentMobility::Movable);
+		TorchMesh->AttachToComponent(GetMesh(), FAttachmentTransformRules::SnapToTargetNotIncludingScale, TEXT("hand_r"));
+		TorchMesh->SetRelativeLocation(FVector(8.f, 4.f, 0.f));
+		TorchMesh->SetRelativeRotation(FRotator(0.f, 0.f, 90.f));
+		TorchMesh->SetRelativeScale3D(FVector(0.08f, 0.08f, 0.35f));
+		TorchMID = TorchMesh->CreateDynamicMaterialInstance(0);
+	}
+
+	ApplyTorchState();
 }
 
 void AMyCharacter::Tick(float DeltaTime)
@@ -57,7 +96,9 @@ void AMyCharacter::Tick(float DeltaTime)
 	if (GEngine)
 	{
 		GEngine->AddOnScreenDebugMessage(1, 0.2f, FColor::Green,
-			FString::Printf(TEXT("Stamina: %.0f"), Stamina));
+			FString::Printf(TEXT("Stamina: %.0f | Torch: %s"),
+				Stamina,
+				bIsTorchOn ? TEXT("ON") : TEXT("OFF")));
 	}
 }
 
@@ -82,6 +123,11 @@ void AMyCharacter::SetupPlayerInputComponent(UInputComponent* PlayerInputCompone
 	{
 		EnhancedInputComponent->BindAction(InteractAction, ETriggerEvent::Started, this, &AMyCharacter::Interact);
 	}
+
+	if (TorchAction)
+	{
+		EnhancedInputComponent->BindAction(TorchAction, ETriggerEvent::Started, this, &AMyCharacter::ToggleTorch);
+	}
 }
 
 void AMyCharacter::StartSprint()
@@ -98,6 +144,25 @@ void AMyCharacter::StopSprint()
 void AMyCharacter::Interact()
 {
 	OnInteract.Broadcast();
+}
+
+void AMyCharacter::ToggleTorch()
+{
+	bIsTorchOn = !bIsTorchOn;
+	ApplyTorchState();
+}
+
+void AMyCharacter::ApplyTorchState()
+{
+	if (TorchLight)
+	{
+		TorchLight->SetVisibility(bIsTorchOn);
+	}
+
+	if (TorchMID)
+	{
+		TorchMID->SetScalarParameterValue(TorchEmissiveParam, bIsTorchOn ? TorchEmissiveOn : 0.f);
+	}
 }
 
 void AMyCharacter::ApplySprintState(bool bShouldSprint)

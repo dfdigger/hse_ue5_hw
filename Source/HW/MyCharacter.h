@@ -8,6 +8,9 @@
 
 class UInputAction;
 class UAIPerceptionStimuliSourceComponent;
+class UStaticMeshComponent;
+class UPointLightComponent;
+class UMaterialInstanceDynamic;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInteract);
 
@@ -22,6 +25,9 @@ public:
 	virtual void Tick(float DeltaTime) override;
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
+	UFUNCTION(BlueprintPure, Category = "Torch")
+	bool IsTorchOn() const { return bIsTorchOn; }
+
 	/** True while sprint speed is applied. Read by the Animation Blueprint. */
 	UPROPERTY(BlueprintReadOnly, Category = "Movement")
 	bool bIsSprinting = false;
@@ -32,6 +38,15 @@ public:
 	UPROPERTY(VisibleAnywhere, Category = "AI")
 	UAIPerceptionStimuliSourceComponent* StimuliSource;
 
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Torch")
+	UStaticMeshComponent* TorchMesh;
+
+	UPROPERTY(VisibleAnywhere, BlueprintReadOnly, Category = "Torch")
+	UPointLightComponent* TorchLight;
+
+	UPROPERTY(BlueprintReadOnly, Category = "Torch")
+	bool bIsTorchOn = false;
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -40,6 +55,9 @@ protected:
 
 	UPROPERTY(EditAnywhere, Category = "Input")
 	UInputAction* InteractAction;
+
+	UPROPERTY(EditAnywhere, Category = "Input")
+	UInputAction* TorchAction;
 
 	UPROPERTY(EditAnywhere, Category = "Movement")
 	float WalkSpeed = 500.f;
@@ -59,11 +77,22 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "Stamina")
 	float StaminaRegenRate = 15.f;
 
+	UPROPERTY(EditAnywhere, Category = "Torch")
+	FName TorchEmissiveParam = TEXT("EmissiveStrength");
+
+	UPROPERTY(EditAnywhere, Category = "Torch")
+	float TorchEmissiveOn = 30.f;
+
 	void StartSprint();
 	void StopSprint();
 	void Interact();
+	void ToggleTorch();
+	void ApplyTorchState();
 	void ApplySprintState(bool bShouldSprint);
 
 	bool bSprintKeyHeld = false;
 	bool bSprintBlocked = false;
+
+	UPROPERTY()
+	UMaterialInstanceDynamic* TorchMID;
 };

@@ -9,7 +9,7 @@ class UBehaviorTree;
 class UAIPerceptionComponent;
 class UAISenseConfig_Sight;
 
-UCLASS()
+UCLASS(Blueprintable)
 class HW_API APatrolAIController : public AAIController
 {
 	GENERATED_BODY()
@@ -36,20 +36,31 @@ protected:
 	UPROPERTY(EditAnywhere, Category = "AI|Blackboard")
 	FName HomeLocationKey = TEXT("HomeLocation");
 
+	UPROPERTY(EditAnywhere, Category = "AI|Blackboard")
+	FName AfraidKey = TEXT("Afraid");
+
+	UPROPERTY(EditAnywhere, Category = "AI|Blackboard")
+	FName FleeLocationKey = TEXT("FleeLocation");
+
 	UPROPERTY(EditAnywhere, Category = "AI|Patrol")
 	float PatrolRadius = 1200.f;
 
 	UPROPERTY(EditAnywhere, Category = "AI|Patrol")
 	float PatrolPointInterval = 4.f;
 
+	UPROPERTY(EditAnywhere, Category = "AI|Light")
+	float FearRadius = 700.f;
+
 	UFUNCTION()
 	void OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus);
 
 	void ChoosePatrolLocation();
+	void UpdateTorchFear();
 	void ApplyChaseSpeed(bool bChase);
 
 	FVector HomeLocation = FVector::ZeroVector;
 	FTimerHandle PatrolTimer;
+	FTimerHandle FearTimer;
 
 	UPROPERTY()
 	UAISenseConfig_Sight* SightConfig;

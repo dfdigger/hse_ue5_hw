@@ -7,6 +7,7 @@
 #include "Perception/AIPerceptionComponent.h"
 #include "Perception/AISenseConfig_Sight.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
 
 APatrolAIController::APatrolAIController()
 {
@@ -59,6 +60,7 @@ void APatrolAIController::OnPossess(APawn* InPawn)
 
 	ChoosePatrolLocation();
 	GetWorldTimerManager().SetTimer(PatrolTimer, this, &APatrolAIController::ChoosePatrolLocation, PatrolPointInterval, true);
+	GetWorldTimerManager().SetTimer(FearTimer, this, &APatrolAIController::UpdateTorchFear, 0.2f, true);
 }
 
 void APatrolAIController::OnTargetPerceptionUpdated(AActor* Actor, FAIStimulus Stimulus)
@@ -106,6 +108,53 @@ void APatrolAIController::ChoosePatrolLocation()
 	{
 		BlackboardComp->SetValueAsVector(PatrolLocationKey, NavLocation.Location);
 	}
+}
+
+void APatrolAIController::UpdateTorchFear()
+{
+	UBlackboardComponent* BlackboardComp = GetBlackboardComponent();
+	APawn* ControlledPawn = GetPawn();
+	if (!BlackboardComp || !ControlledPawn)
+	{
+		return;
+	}
+
+	AMyCharacter* Player = Cast<AMyCharacter>(UGameplayStatics::GetPlayerPawn(this, 0));
+	bool bAfraid = false;
+
+	if (Player && Player->IsTorchOn())
+	{
+		const float Distance = FVector::Dist(ControlledPawn->GetActorLocation(), Player->GetActorLocation());
+		bAfraid = Distance <= FearRadius;
+	}
+
+	BlackboardComp->SetValueAsBool(AfraidKey, bAfraid);
+
+	if (APatrolCharacter* Ghost = Cast<APatrolCharacter>(ControlledPawn))
+	{
+		Ghost->SetGhostScared(bAfraid);
+	}
+
+	if (!bAfraid)
+	{
+		return;
+	}
+
+	ApplyChaseSpeed(false);
+
+	const FVector Away = (ControlledPawn->GetActorLocation() - Player->GetActorLocation()).GetSafeNormal();
+	FVector Candidate = ControlledPawn->GetActorLocation() + Away * 800.f;
+
+	if (UNavigationSystemV1* NavSys = FNavigationSystem::GetCurrent<UNavigationSystemV1>(GetWorld()))
+	{
+		FNavLocation NavLocation;
+		if (NavSys->GetRandomReachablePointInRadius(Candidate, 400.f, NavLocation))
+		{
+			Candidate = NavLocation.Location;
+		}
+	}
+
+	BlackboardComp->SetValueAsVector(FleeLocationKey, Candidate);
 }
 
 void APatrolAIController::ApplyChaseSpeed(bool bChase)
