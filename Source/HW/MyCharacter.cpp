@@ -4,10 +4,14 @@
 #include "EnhancedInputComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Engine/Engine.h"
+#include "Perception/AIPerceptionStimuliSourceComponent.h"
+#include "Perception/AISense_Sight.h"
 
 AMyCharacter::AMyCharacter()
 {
 	PrimaryActorTick.bCanEverTick = true;
+
+	StimuliSource = CreateDefaultSubobject<UAIPerceptionStimuliSourceComponent>(TEXT("StimuliSource"));
 }
 
 void AMyCharacter::BeginPlay()
@@ -17,6 +21,12 @@ void AMyCharacter::BeginPlay()
 	bSprintKeyHeld = false;
 	bSprintBlocked = false;
 	ApplySprintState(false);
+
+	if (StimuliSource)
+	{
+		StimuliSource->RegisterForSense(UAISense_Sight::StaticClass());
+		StimuliSource->RegisterWithPerceptionSystem();
+	}
 }
 
 void AMyCharacter::Tick(float DeltaTime)

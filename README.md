@@ -1,17 +1,26 @@
-# HW1
+# HW2
 
-Расширение Third Person Template в Unreal Engine 5.8: C++-персонаж `AMyCharacter`, Enhanced Input, делегат взаимодействия и спринт с анимацией. Дополнительно реализована выносливость.
+Проект на Unreal Engine 5.8 (продолжение репозитория HW1).
 
 ## Что сделано
 
-- C++ класс `AMyCharacter` наследует `AHWCharacter` (`ACharacter`)
-- Blueprint `BP_ThirdPersonCharacter` использует этот класс как родителя
-- Enhanced Input: спринт и взаимодействие, привязка через `BindAction`
-- Dynamic multicast delegate `OnInteract` — в Blueprint выводится `Interaction triggered!`
-- Спринт повышает `MaxWalkSpeed`, флаг `bIsSprinting` читается в Animation Blueprint
-- Выносливость: расход во время спринта, остановка при 0, восстановление в покое, значение на экране
+- Плагин **PCG**: граф `PCG_Props` и `PCGVolume` расставляют пропы (кубы/цилиндры/конусы) по площадке. Ручной расстановки нет.
+- **NavMeshBoundsVolume** покрывает уровень, Runtime Generation = Dynamic. ИИ ходит по зелёной сетке и обходит объекты PCG.
+- C++ `APatrolCharacter` и `APatrolAIController`.
+- Игрок (`AMyCharacter`) — источник для **AI Perception (Sight)**.
+- Blackboard `BB_Patrol` и дерево `BT_Patrol`:
+  - патруль — `Move To` случайной точки вокруг спавна;
+  - погоня — если `TargetActor` задан (игрок в поле зрения);
+  - потеря цели — ключ сбрасывается, ИИ снова патрулирует.
+- Анимация ИИ: `ABP_Unarmed`, `ShouldMove` по `GroundSpeed` (без проверки input acceleration).
 
-## Управление
+## Поведение ИИ
+
+1. После старта ИИ случайно перемещается в радиусе около своей точки спавна.
+2. Если игрок попадает в зону видимости (~1500, конус спереди), патруль прерывается, ИИ бежит за игроком (скорость Chase).
+3. Если игрок уходит из Lose Sight Radius (~2200) или за укрытие, цель сбрасывается, ИИ возвращается к патрулю.
+
+## Управление (игрок, ДЗ1)
 
 | Клавиша | Действие |
 | --- | --- |
@@ -21,9 +30,18 @@
 | Left Shift | Спринт |
 | E | Взаимодействие |
 
-## Запуск
+На экране: `Stamina`.
 
-1. Открыть `HW.uproject` в Unreal Engine 5.8.
-2. Дождаться компиляции модулей.
-3. Открыть карту `Content/ThirdPerson/Lvl_ThirdPerson`.
-4. Нажать Play.
+## Как запустить и проверить
+
+1. Открыть `HW.uproject` в UE 5.8.
+2. Карта: `Content/ThirdPerson/Lvl_ThirdPerson`.
+3. Play.
+
+Проверки:
+
+- На уровне есть пропы от PCG, не поставленные по одному.
+- ИИ сам ходит по NavMesh и обходит пропы.
+- Подойти к ИИ спереди — начинается погоня.
+- Убежать далеко / за угол — снова патруль.
+- WASD / Shift / E у игрока работают как в ДЗ1.

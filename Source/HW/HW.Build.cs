@@ -15,6 +15,8 @@ public class HW : ModuleRules
 			"InputCore",
 			"EnhancedInput",
 			"AIModule",
+			"NavigationSystem",
+			"GameplayTasks",
 			"StateTreeModule",
 			"GameplayStateTreeModule",
 			"UMG",
@@ -25,6 +27,7 @@ public class HW : ModuleRules
 
 		PublicIncludePaths.AddRange(new string[] {
 			"HW",
+			"HW/AI",
 			"HW/Variant_Platforming",
 			"HW/Variant_Platforming/Animation",
 			"HW/Variant_Combat",

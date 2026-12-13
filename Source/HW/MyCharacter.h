@@ -7,6 +7,7 @@
 #include "MyCharacter.generated.h"
 
 class UInputAction;
+class UAIPerceptionStimuliSourceComponent;
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE(FOnInteract);
 
@@ -27,6 +28,9 @@ public:
 
 	UPROPERTY(BlueprintAssignable, Category = "Interaction")
 	FOnInteract OnInteract;
+
+	UPROPERTY(VisibleAnywhere, Category = "AI")
+	UAIPerceptionStimuliSourceComponent* StimuliSource;
 
 protected:
 	virtual void BeginPlay() override;
